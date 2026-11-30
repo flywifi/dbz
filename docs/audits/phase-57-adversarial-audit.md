@@ -1,5 +1,13 @@
 # Phase-57 closing adversarial audit — 2026-11-25
 
+**Correction of record (phase 58, 2026-11-30).** This audit missed two things, both mine:
+- **`cfr_versions.py --verify-ecfr` was never executed** in the dry runs described below; nothing in the build or
+  the gates calls it. As shipped it stopped on an uncaught error for a date the eCFR is not current to, and could
+  not tell an amendment not yet applied from one applied differently.
+- **The page this audit calls "rendered from `grc.db`" was rendered by a generator that was never committed.**
+
+Both are fixed in phase 58 (`phase-58-adversarial-audit.md`). No number in this audit changes.
+
 **Scope.**
 - **Canonical data:** the eCFR text of 45 CFR 164 Subpart E as of 2026-11-18, and the amendatory text of
   91 FR 74848.

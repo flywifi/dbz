@@ -3,6 +3,49 @@
 Format follows Keep a Changelog conventions; one entry per shipped phase. Versioning policy:
 `CHANGE_MANAGEMENT.md`.
 
+## [0.22.0] — 2026-11-30 (phase 58 — the eCFR check gives a verdict; the version page has its generator)
+
+MINOR: a changed command, a new tool and a new drift-guard invariant. Audit:
+`docs/audits/phase-58-adversarial-audit.md`.
+
+- **Checked — the eCFR has not codified the 2026 Privacy final rule** (run of 2026-11-30; the eCFR is current to
+  2026-11-25).
+  - **Reading:** 0 of 141 amended paragraphs show the amended text; 141 still show the in-force text; 0 match
+    neither.
+  - **Confirmation from the codifier:** the eCFR's own notes on amendments it has not applied name instructions 4
+    to 12 for nine sections, the same section for each instruction as our reading of the rule.
+  - **Federal Register:** no correction to FR doc 2026-23429; effective date 2027-01-19; the Security Rule
+    (RIN 0945-AA22) is still only the 2025 proposal.
+- **Changed — `cfr_versions.py --verify-ecfr` gives a verdict and needs no date.** It reads the eCFR as of the
+  date the eCFR says Title 45 is current to, compares every paragraph with both texts, and exits with:
+
+  | Verdict | Exit | Meaning |
+  |---|---:|---|
+  | CODIFIED AS COMPUTED | 0 | every paragraph equals the computed amended text |
+  | DIFFERS | 1 | at least one paragraph equals neither text; each is listed |
+  | NOT YET CODIFIED / PARTLY CODIFIED | 2 | no disagreement; some amended paragraphs still show the in-force text |
+  | no eCFR text for the date | 3 | a date was given that the eCFR is not current to, or the fetch failed |
+- **Added — `tools/regulation_version_page.py`,** the generator of
+  `docs/hipaa-privacy-rule-2026-final-rule.md`, with `--check`.
+- **Added — `sync_check` invariant 18:** the committed page must equal regeneration from the build (18 invariants;
+  the docstring also gains the line for invariant 17, missing until now).
+- **Changed — the page,** in three places: a generated-file banner, the sentence on regenerating it, and the eCFR
+  section (the dateless command, the verdict table, the horizon record's status and last-checked date).
+- **Changed — registries:** horizon `au-hipaa-privacy-2026` (last checked, the trigger, a dated note with the
+  run's figures) and feed `hipaa-privacy` (last checked, last verified).
+- **Changed — the module's self-test,** 13 → 20 cases. The new ones read a hand-written amended section the way
+  the eCFR check does, including the case where the eCFR words a renumbered paragraph as the Federal Register
+  reprint does.
+
+**Corrections of record.**
+- **0.21.0 shipped `--verify-ecfr` without ever running it.** Nothing in the build or the gates calls it, and none
+  of that phase's dry runs did. Given the date its own instructions name (2027-01-19) it stopped on an uncaught
+  "HTTP Error 404"; given the eCFR's current date it printed "differing: 141" and 40 ids, with no way to tell an
+  amendment not yet applied from one applied differently.
+- **0.21.0 shipped the comparison page without its generator.** The page was written by that phase's scratch
+  applier and told readers to regenerate it. No number on it was wrong: it was byte-identical to that generator's
+  output from the current build.
+
 ## [0.21.0] — 2026-11-25 (phase 57 — the 2026 HIPAA Privacy Rule final rule as a version)
 
 MINOR: a new framework version (a label, two tables, a query command, a gate) and a loader fix. Audit:
