@@ -2803,7 +2803,7 @@
         "basis": "the rule's own DATES: effective 2027-01-19 (compliance 2027-07-19); the eCFR applies an amendment on its effective date"
       },
       "confidence": "high",
-      "trigger_signal": "the eCFR versioner lists a 45 CFR 164 Subpart E version dated 2027-01-19 or later; then run cross-mapping/engine/cfr_versions.py --verify-ecfr <date> against the computed amended text",
+      "trigger_signal": "cross-mapping/engine/cfr_versions.py --verify-ecfr (no date needed) reads 'CODIFIED AS COMPUTED' or 'DIFFERS'; until then it reads 'NOT YET CODIFIED'",
       "detection": {
         "url": "https://www.ecfr.gov/api/versioner/v1/versions/title-45.json?part=164&subpart=E",
         "method": "poll_landing",
@@ -2816,9 +2816,9 @@
       "dependent_of": null,
       "status": "watching",
       "escalate_after_days": 14,
-      "last_checked": "2026-11-24",
+      "last_checked": "2026-11-30",
       "last_change_detected": "2026-11-19",
-      "notes": "The final rule is published, not yet in force. dbz carries it as 'HIPAA Privacy Rule (2026 Final Rule)' computed from the in-force text and the FR's amendatory instructions; one paragraph (164.520(c)(2)(iii)) is held back because the FR's reprint disagrees with the instruction. The eCFR's codified text settles both.",
+      "notes": "The final rule is published, not yet in force. dbz carries it as 'HIPAA Privacy Rule (2026 Final Rule)' computed from the in-force text and the FR's amendatory instructions; one paragraph (164.520(c)(2)(iii)) is held back because the FR's reprint disagrees with the instruction. The eCFR's codified text settles both. Checked 2026-11-30 (cfr_versions.py --verify-ecfr): the eCFR is current to 2026-11-25 and has not applied the rule: 0 of 141 amended paragraphs show the amended text, 141 still show the in-force text, 0 match neither. The eCFR's own notes on amendments it has not applied name instructions 4-12 for the 9 sections the pinned rule amends. No correction to FR doc 2026-23429 (Federal Register API, 2026-11-30).",
       "provenance": {
         "primary_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23429.htm",
         "retrieved_at": "2026-11-24",

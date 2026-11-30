@@ -25,7 +25,14 @@ identity, never by citation string: the rule removes 164.520(c)(2)(ii) and redes
 Usage:
     python3 cross-mapping/engine/cfr_versions.py --report
     python3 cross-mapping/engine/cfr_versions.py --selftest
-    python3 cross-mapping/engine/cfr_versions.py --verify-ecfr 2027-01-19   # network, report-only
+    python3 cross-mapping/engine/cfr_versions.py --verify-ecfr [DATE]       # network, report-only
+
+--verify-ecfr reads the eCFR's Subpart E for DATE (default: the date the eCFR says Title 45 is current to)
+against both texts, paragraph by paragraph, and exits with the verdict:
+    0  codified as computed    every paragraph equals the computed amended text
+    1  differs                 at least one paragraph equals neither text (each is listed)
+    2  not (fully) codified    no disagreement; some amended paragraphs still show the in-force text
+    3  no eCFR text for DATE   the eCFR is not current to DATE yet, or the fetch failed
 """
 from __future__ import annotations
 
@@ -55,6 +62,8 @@ VERSIONS = {
 }
 SUBPART_INSTRUCTIONS = range(4, 13)   # 1-3 are Part 160 and the two authority citations
 ECFR_URL = "https://www.ecfr.gov/api/versioner/v1/full/{date}/title-45.xml?part=164&subpart=E"
+ECFR_TITLES_URL = "https://www.ecfr.gov/api/versioner/v1/titles.json"
+EFFECTIVE = "2027-01-19"
 CARRY = ("unchanged", "unchanged_redesignated")
 STATUSES = ("unchanged", "unchanged_redesignated", "lead_in_changed", "reprint_differs", "changed",
             "removed", "not_in_amended_text", "added")
@@ -659,19 +668,105 @@ def report() -> int:
     return 0
 
 
-def verify_ecfr(date: str) -> int:
-    """Compare the amended tree with the eCFR's codified Subpart E on DATE (report-only, network)."""
+def amendment_links(xml_text: str) -> dict:
+    """{instruction number: section} from the eCFR's own notes on amendments it has not applied yet:
+    '<XREF ... AMDINSN="9">Link to an amendment published at 91 FR 74964, Nov. 19, 2026.</XREF>'."""
+    out = {}
+    for m in re.finditer(r'<DIV8 N="([^"]+)"[^>]*>(.*?)</DIV8>', xml_text, re.S):
+        for n in re.findall(r'<XREF [^>]*AMDINSN="(\d+)"[^>]*>Link to an amendment', m.group(2)):
+            out[int(n)] = m.group(1)
+    return out
+
+
+def compare_with_ecfr(xml_text: str, b: dict, instruction_sections: dict = None) -> dict:
+    """An eCFR text read against both versions, paragraph by paragraph. Each paragraph id is one of:
+    as_computed (equals the computed amended text), still_in_force (equals the in-force text where the
+    amendment changes it), placeholder (an empty section the eCFR holds open for an unapplied amendment),
+    differs (equals neither). 'amended' are the ids whose wording the amendment changes, adds or removes."""
+    OLD, NEW = b["old"], b["new"]
+    E = {c: v for t in ecfr_sections(xml_text).values() for c, v in t["paras"].items()}
+    w = lambda t, c: own(t[c]) if c in t else None
+    reading, amended = {}, set()
+    for c in sorted(set(E) | set(NEW) | set(OLD), key=order_key):
+        we, wn, wo = w(E, c), w(NEW, c), w(OLD, c)
+        if wn != wo:
+            amended.add(c)
+        reading[c] = ("as_computed" if we == wn else "still_in_force" if we == wo else
+                      "placeholder" if we == "" and wo is None else "differs")
+    differs = [c for c, r in reading.items() if r == "differs"]
+    pending = [c for c, r in reading.items() if r in ("still_in_force", "placeholder")]
+    applied = [c for c in amended if reading[c] == "as_computed"]
+    links = amendment_links(xml_text)
+    verdict = ("differs" if differs else "codified_as_computed" if not pending else
+               "partly_codified" if applied else "not_codified")
+    return {"verdict": verdict, "paragraphs": len(E), "amended": len(amended), "applied": len(applied),
+            "pending": pending, "differs_amended": [c for c in differs if c in amended],
+            "differs_elsewhere": [c for c in differs if c not in amended], "links": links,
+            "links_agree": (None if not links or instruction_sections is None else
+                            all(instruction_sections.get(n) == sec for n, sec in links.items()))}
+
+
+def _instruction_sections(regtext: str) -> dict:
+    return {n: re.search(r"Sec\.\s+(1\d\d\.\d+)", i).group(1) for n, (i, _blk) in split_instructions(regtext).items()
+            if n in SUBPART_INSTRUCTIONS}
+
+
+def verify_ecfr(date: str = None) -> int:
+    """Read the eCFR's Subpart E on DATE against both texts (report-only, network). See the module
+    docstring for the exit codes."""
+    import json
     import fetchkit  # type: ignore
-    b = build(*_load_sources())
-    body = fetchkit.fetch(ECFR_URL.format(date=date), timeout=120, retries=2).body.decode("utf-8")
-    codified = {c: v for t in ecfr_sections(body).values() for c, v in t["paras"].items()}
-    ids = sorted(set(codified) | set(b["new"]), key=order_key)
-    diff = [c for c in ids if (c in codified) != (c in b["new"]) or
-            (c in codified and own(codified[c]) != own(b["new"][c]))]
-    print(f"eCFR {date}: {len(codified)} paragraphs; computed amended text: {len(b['new'])}; differing: {len(diff)}")
-    for c in diff[:40]:
-        print(f"  {c}: {'only in eCFR' if c not in b['new'] else 'only computed' if c not in codified else 'text differs'}")
-    return 0 if not diff else 1
+    if date not in (None, "current") and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        print(f"eCFR: DATE must be YYYY-MM-DD (got {date!r})")
+        return 3
+    xml, regtext = _load_sources()
+    b = build(xml, regtext)
+    try:
+        titles = json.loads(fetchkit.fetch(ECFR_TITLES_URL, timeout=60, retries=2).body)
+        current = next(t for t in titles["titles"] if t["number"] == 45)["up_to_date_as_of"]
+    except Exception as e:  # noqa: BLE001 - report-only: say what failed, never guess a date
+        print(f"eCFR: could not read the date Title 45 is current to ({type(e).__name__}: {e})")
+        return 3
+    if not current:
+        print("eCFR: Title 45 reports no 'up to date as of' date (processing in progress); run it again later")
+        return 3
+    date = current if date in (None, "current") else date
+    if date > current:
+        print(f"eCFR: no text for {date} yet; Title 45 is current to {current}. "
+              f"The rule is effective {EFFECTIVE}, and the eCFR applies an amendment on its effective date.")
+        return 3
+    try:
+        body = fetchkit.fetch(ECFR_URL.format(date=date), timeout=120, retries=2).body.decode("utf-8")
+    except Exception as e:  # noqa: BLE001
+        print(f"eCFR: could not fetch Subpart E for {date} ({type(e).__name__}: {e})")
+        return 3
+    r = compare_with_ecfr(body, b, _instruction_sections(regtext))
+    by_sec = {}
+    for c in r["pending"]:
+        k = c.split("(")[0].split("[")[0]
+        by_sec[k] = by_sec.get(k, 0) + 1
+    print(f"eCFR 45 CFR 164 Subpart E as of {date} (Title 45 current to {current}): {r['paragraphs']} paragraphs")
+    head = {"codified_as_computed": "CODIFIED AS COMPUTED", "differs": "DIFFERS",
+            "partly_codified": "PARTLY CODIFIED", "not_codified": "NOT YET CODIFIED"}[r["verdict"]]
+    print(f"  {head}: {r['applied']} of {r['amended']} amended paragraphs show the amended text; "
+          f"{len(r['pending'])} still show the in-force text; "
+          f"{len(r['differs_amended']) + len(r['differs_elsewhere'])} match neither.")
+    if by_sec:
+        print("  still in force, by section: " + ", ".join(f"{k} {v}" for k, v in sorted(by_sec.items())))
+    for label, ids in (("amended paragraphs the eCFR words differently from the computed text", r["differs_amended"]),
+                       ("paragraphs this rule does not amend that differ from the pinned in-force text "
+                        "(another amendment?)", r["differs_elsewhere"])):
+        if ids:
+            print(f"  {label}: {len(ids)}")
+            for c in ids:
+                print(f"    {c}")
+    if r["links"]:
+        print(f"  eCFR notes on amendments not yet applied: instructions {min(r['links'])}-{max(r['links'])} for "
+              f"{len(set(r['links'].values()))} sections; "
+              f"{'the same sections the pinned rule amends' if r['links_agree'] else 'NOT the sections the pinned rule amends: ' + str(r['links'])}")
+    if r["verdict"] in ("not_codified", "partly_codified") and date < EFFECTIVE:
+        print(f"  Expected: the rule is effective {EFFECTIVE}.")
+    return {"codified_as_computed": 0, "differs": 1}.get(r["verdict"], 2)
 
 
 _SELFTEST_XML = """<DIV8 N="164.999" TYPE="SECTION"><HEAD>&#xA7; 164.999 Test section.</HEAD>
@@ -733,6 +828,31 @@ def selftest() -> int:
     check(carried == ["164.999(a)(2)", "164.999(a)(2)(i)", "164.999(a)(2)(ii)", "164.999(c)", "164.999(d)", "164.999(e)",
                       "164.999(f)", "164.999(g)", "164.999(h)", "164.999(h)(1)", "164.999(i)", "164.999(j)"],
           f"carried exactly the 12 provisions whose text is unchanged (got {len(carried)})")
+    # Reading an eCFR text against both versions. The amended section is written by hand from the instruction
+    # (never taken from the applier), so these cases also check the applier against an independent text.
+    amended_xml = (_SELFTEST_XML.replace("<P>(1) Obtain an acknowledgment;</P>\n", "")
+                   .replace("<P>(2) Post the notice", "<P>(1) Post the notice")
+                   .replace("<P>(3) Revise the notice", "<P>(2) Revise the notice")
+                   .replace("may use information as follows", "may use and disclose information as follows"))
+    r = compare_with_ecfr(amended_xml, b, {1: "164.999"})
+    check(r["verdict"] == "codified_as_computed" and r["applied"] == r["amended"] == 8,
+          "eCFR check: a text that applies the instruction as written reads 'codified as computed' (8 of 8)")
+    note = '</HEAD>\n<XREF ID="20990101" REFID="1" AMDINSN="1">Link to an amendment published at 99 FR 1, Jan. 1, 2099.</XREF>'
+    r = compare_with_ecfr(_SELFTEST_XML.replace("</HEAD>", note), b, {1: "164.999"})
+    check(r["verdict"] == "not_codified" and r["applied"] == 0 and len(r["pending"]) == 8 and r["links"] == {1: "164.999"}
+          and r["links_agree"] is True and not r["differs_amended"] and not r["differs_elsewhere"],
+          "eCFR check: the in-force text with a pending-amendment note reads 'not codified'; the note names the instruction's section")
+    r = compare_with_ecfr(amended_xml.replace("paragraph (a)(2) of this section", "paragraph (a)(1) of this section"), b)
+    check(r["verdict"] == "differs" and r["differs_amended"] == ["164.999(a)(2)"] and not r["differs_elsewhere"],
+          "eCFR check: an eCFR that words a renumbered paragraph as the FR reprint does reads 'differs' at that paragraph alone")
+    r = compare_with_ecfr(amended_xml.replace("may use and disclose information", "may use information"), b)
+    check(r["verdict"] == "partly_codified" and r["applied"] == 7 and r["pending"] == ["164.999(b)"],
+          "eCFR check: a text that applies all but one amendment reads 'partly codified' and names what is pending")
+    r = compare_with_ecfr(amended_xml.replace("A paragraph lettered (j).", "A paragraph lettered (j), as amended by another rule."), b)
+    check(r["verdict"] == "differs" and r["differs_elsewhere"] == ["164.999(j)"] and not r["differs_amended"],
+          "eCFR check: a change outside this rule's amendments is reported separately")
+    r = compare_with_ecfr(_SELFTEST_XML.replace("</HEAD>", note), b, {1: "164.111"})
+    check(r["links_agree"] is False, "eCFR check: a pending-amendment note on a section the instruction does not amend is reported")
     try:
         build(_SELFTEST_XML, _SELFTEST_REG.replace("Removing paragraph (a)(1)", "Removing paragraph (a)(9)"), instructions=[1])
         check(False, "an instruction that names a missing paragraph stops the build")
@@ -759,6 +879,10 @@ def selftest() -> int:
           "pinned rule: instruction 4 revises 'Health care operations' and adds 'Electronic health record'")
     check(rows["164.525"][2] == "added" and rows["164.524(c)(4)(iii)"][2] == "not_in_amended_text",
           "pinned rule: 164.525 is new; 164.524(c)(4)(iii) is absent from the republished 164.524")
+    r = compare_with_ecfr(xml, b, _instruction_sections(regtext))
+    check(r["verdict"] == "not_codified" and (r["amended"], r["applied"], len(r["pending"])) == (141, 0, 141)
+          and not r["differs_amended"] and not r["differs_elsewhere"],
+          "pinned rule: read against the pinned in-force text, 141 paragraphs are amended, none applied, none unexplained")
     print(f"[selftest] cfr-versions: {ok}/{ok + fail} passed")
     return 0 if fail == 0 else 1
 
@@ -768,7 +892,8 @@ def main(argv=None) -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--report", action="store_true")
     g.add_argument("--selftest", action="store_true")
-    g.add_argument("--verify-ecfr", metavar="DATE")
+    g.add_argument("--verify-ecfr", metavar="DATE", nargs="?", const="current",
+                   help="read the eCFR's Subpart E on DATE (default: the date Title 45 is current to) against both texts")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()

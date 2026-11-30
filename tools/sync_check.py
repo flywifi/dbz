@@ -38,6 +38,9 @@ Plus the ledger, export, scoreboard, and registry invariants:
      (silently diverged copies skew the analyzer skill against the engine).
  16. tools/hooks/pre-push exists, is executable, and still invokes ci_rehearsal (guards the
      phase-41 push enforcement against deletion or being edited into a no-op).
+ 17. Every network caller goes through fetchkit or is named exempt (phase 52).
+ 18. docs/hipaa-privacy-rule-2026-final-rule.md matches regeneration
+     (tools/regulation_version_page.py --check; skips honestly on a fresh checkout without a build).
 
 Run:   python3 tools/sync_check.py
 Exit:  0 if every invariant holds, 1 (with a report) otherwise.
@@ -371,6 +374,21 @@ def main() -> int:
         failures.append(f"  \u2717 Invariant 17 \u2014 direct network call outside fetchkit: {rel}:{where} "
                         "(use fetchkit.fetch / polite_urlopen, or allowlist in _NET_ALLOW with a reason)")
 
+    # Invariant 18: the HIPAA Privacy version page matches regeneration (phase 58). Phase 57 shipped the page
+    # from a generator that was never committed, so nothing could say when it went stale.
+    page_tool = ROOT / "tools" / "regulation_version_page.py"
+    if page_tool.exists() and (ROOT / "docs" / "hipaa-privacy-rule-2026-final-rule.md").exists():
+        try:
+            import importlib.util as _ilu
+            _spec = _ilu.spec_from_file_location("_regulation_version_page", page_tool)
+            _mod = _ilu.module_from_spec(_spec)
+            _spec.loader.exec_module(_mod)
+            if _mod.main(["--check"]) != 0:
+                failures.append("  \u2717 Invariant 18 \u2014 docs/hipaa-privacy-rule-2026-final-rule.md is stale "
+                                "(run tools/regulation_version_page.py)")
+        except Exception as e:
+            failures.append(f"  \u2717 Invariant 18 \u2014 regulation-version page check failed to run ({e})")
+
     print(f"GRC drift check — {len(atom_dirs)} atom(s) + orchestration bucket + health auditor\n")
     if failures:
         print("DRIFT DETECTED:\n")
@@ -378,7 +396,7 @@ def main() -> int:
         print(f"\n{len(failures)} invariant(s) failed.")
         return 1
 
-    print(f"OK — all 17 invariants pass across {len(atom_dirs)} atom(s) + the orchestration "
+    print(f"OK — all 18 invariants pass across {len(atom_dirs)} atom(s) + the orchestration "
           f"bucket + the health auditor + the platform export.")
     return 0
 

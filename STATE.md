@@ -9,7 +9,7 @@ queried through one unified surface. Full picture: [README.md](README.md) and
 - **DB schema:** 3.21 (phase 57: `regulation_paragraphs` + `regulation_paragraph_diff`, the HIPAA Privacy Rule in force and as amended by the 2026 final rule, paragraph by paragraph; 3.20 was phase 53: `scf_id_history`, the SCF control-id crosswalk; 3.19 was phase 50: `stig_catalog.lifecycle` + `last_library`; 3.18 added `scf_composed_edges` + the SCF fan-out witness; 3.17 the baseline/OLIR witnesses — phase 52 corrected this line, which had credited 3.19 with 3.18's content) (`grc.db`, deterministic build, double-build digest check)
 - **Gate battery:** rebuild ×2 identical digests · `test_spine.py` · `validate_spine.py` ·
   `health_audit.py --scan/--full` 100/100 (including the artifacts-hidden CI condition) ·
-  `sync_check.py` (17 invariants, incl. the pre-push hook guard) · golden self-test · `benchmark_oracles.py --check` ·
+  `sync_check.py` (18 invariants, incl. the pre-push hook guard) · golden self-test · `benchmark_oracles.py --check` ·
   `validate_spine` checks 20-22 (verdicts re-derive from their witness columns; every emitted framework label is vocabulary-declared; every carried 2026 Privacy row re-derives from the stored text) ·
   twelve-scenario battery (`run_scenarios.py`) · alias contract (`test_alias_contract.py`) ·
   pre-commit selftests (output validator, scorer, secret scan) — all green as of 2026-11-12 (incl. the phase-40 SCF fan-out witness; rehearse CI pre-push with tools/ci_rehearsal.py). Authority list: `protocol-layer/quality-gates.md`.
