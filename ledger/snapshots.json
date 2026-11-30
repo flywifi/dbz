@@ -666,6 +666,14 @@
       "date": "2026-11-30",
       "known_good": true,
       "note": "CI green on dc09efb (tools/ci_status.py: health 2026-11-25T00:24:33Z)."
+    },
+    {
+      "phase": "58-close",
+      "name": "Phase 58 closed at 0.22.0: the eCFR check gives a verdict; the version page has its generator",
+      "sha": "7bee254",
+      "date": "2026-11-30",
+      "known_good": true,
+      "note": "CI green on 7bee254 (tools/ci_status.py: health 2026-11-30T04:04:28Z)."
     }
   ]
 }
