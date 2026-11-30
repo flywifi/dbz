@@ -658,6 +658,14 @@
       "date": "2026-11-25",
       "known_good": true,
       "note": "CI green on 0123e0e (tools/ci_status.py: health 2026-11-25T00:23:35Z)."
+    },
+    {
+      "phase": "58-pre",
+      "name": "Pre-phase-58 baseline for the eCFR check verdict and the version-page generator",
+      "sha": "dc09efb",
+      "date": "2026-11-30",
+      "known_good": true,
+      "note": "CI green on dc09efb (tools/ci_status.py: health 2026-11-25T00:24:33Z)."
     }
   ]
 }
