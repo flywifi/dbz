@@ -1,8 +1,8 @@
 {
-  "_stix_bundle_modified": "2026-11-05T15:11:27.678Z",
-  "_attack_version": "20.1",
+  "_stix_bundle_modified": "2026-12-23T17:20:18.575Z",
+  "_attack_version": "20.2",
   "metadata": {
-    "generated_at": "2026-11-19T22:29:49.766745+00:00",
+    "generated_at": "2026-12-24T20:19:37.035934+00:00",
     "source_stix_url": "https://attack-taxii.mitre.org/api/v21/collections/x-mitre-collection--1f5f1533-f617-4ca8-9ab4-6a02367fa019/objects/",
     "nist_mapping_source": {
       "source": "CTID Mappings Explorer",
@@ -1603,7 +1603,7 @@
         "SI-4"
       ],
       "stix_id": "attack-pattern--bd5b58a4-a52d-4a29-bc0d-3f1d3968eb6b",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Rename System Utilities'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Rename System Utilities'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1036.004",
@@ -1653,7 +1653,7 @@
         "SI-10"
       ],
       "stix_id": "attack-pattern--1c4e5d32-1fe9-4116-9d9d-59e3925bd6a2",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Match Legitimate Name or Location'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Match Legitimate Name or Location'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1036.006",
@@ -6357,7 +6357,7 @@
         "SI-10"
       ],
       "stix_id": "attack-pattern--389735f1-f21c-4208-b8f0-f8031e7169b8",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Browser Extensions'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Browser Extensions'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1176.001",
@@ -7183,7 +7183,7 @@
         "SI-7"
       ],
       "stix_id": "attack-pattern--fe926152-f431-4baf-956c-4ad3cb0bf23b",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Exploitation for Defense Evasion'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Exploitation for Defense Evasion'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1212",
@@ -8000,7 +8000,7 @@
         "SI-15"
       ],
       "stix_id": "attack-pattern--4061e78c-1284-44b4-9116-73e4ac3912f7",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Remote Access Software'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Remote Access Software'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1219.001",
@@ -8161,7 +8161,7 @@
         "SI-7"
       ],
       "stix_id": "attack-pattern--34e793de-0274-4982-9c1a-246ed1c19dee",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Windows File and Directory Permissions Modification'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Windows File and Directory Permissions Modification'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1222.002",
@@ -8190,7 +8190,7 @@
         "SI-7"
       ],
       "stix_id": "attack-pattern--09b130a2-a77e-4af0-a361-f46f9aad1345",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Linux and Mac File and Directory Permissions Modification'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Linux and Mac File and Directory Permissions Modification'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1480",
@@ -11203,7 +11203,7 @@
         "SI-4"
       ],
       "stix_id": "attack-pattern--8187bd2a-866f-4457-9009-86b0ddedffa3",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Bash History'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'Bash History'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1552.004",
@@ -12082,7 +12082,7 @@
         "SI-15"
       ],
       "stix_id": "attack-pattern--650c784b-7504-4df7-ab2c-4ea882384d1e",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'LLMNR/NBT-NS Poisoning and SMB Relay'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'LLMNR/NBT-NS Poisoning and SMB Relay'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1557.002",
@@ -13929,7 +13929,7 @@
         "SI-10"
       ],
       "stix_id": "attack-pattern--2fee9321-3e71-4cf4-af24-d4d40d355b34",
-      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'DLL Search Order Hijacking'; the v20.1 name differs — review"
+      "nist_mapping_note": "CTID mapped this id under its ATT&CK 16.1 name 'DLL Search Order Hijacking'; the v20.2 name differs — review"
     },
     {
       "technique_id": "T1574.004",
